@@ -3,6 +3,7 @@ package com.example.habittracker
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,17 +17,40 @@ import com.example.habittracker.model.Habit
 import com.example.habittracker.ui.HabitViewModel
 import com.example.habittracker.ui.HabitFilter
 import java.time.LocalDate
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.habittracker.navigation.Screen
+import com.example.habittracker.ui.DetailScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                val navController = rememberNavController() // El controlador de navegación
+
+                NavHost(
+                    navController = navController,
+                    startDestination = Screen.Main.route
                 ) {
-                    HabitTrackerApp()
+                    composable(Screen.Main.route) {
+                        HabitTrackerApp(
+                            onNavigateToDetail = { id ->
+                                navController.navigate(Screen.Detail.createRoute(id))
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Screen.Detail.route,
+                        arguments = listOf(navArgument("habitId") { type = NavType.IntType })
+                    ) { backStackEntry ->
+                        val habitId = backStackEntry.arguments?.getInt("habitId")
+                        DetailScreen(habitId = habitId)
+                    }
                 }
             }
         }
@@ -43,7 +67,10 @@ fun TituloApp() {
 }
 
 @Composable
-fun HabitTrackerApp(viewModel: HabitViewModel = viewModel()) {
+fun HabitTrackerApp(
+    viewModel: HabitViewModel = viewModel(),
+    onNavigateToDetail: (Int) -> Unit
+) {
     val habits by viewModel.filteredHabits.collectAsState()
     val allActiveHabits by viewModel.habitsForSelectedDate.collectAsState(emptyList())
     val completedIds by viewModel.completedIds.collectAsState()
@@ -94,7 +121,8 @@ fun HabitTrackerApp(viewModel: HabitViewModel = viewModel()) {
                     streak = streak,
                     enabled = !isFutureDate,
                     onToggle = { viewModel.toggleHabitCompletion(habit.id, it) },
-                    onDelete = { viewModel.deleteHabit(habit) }
+                    onDelete = { viewModel.deleteHabit(habit) },
+                    onClick = { onNavigateToDetail(habit.id) }
                 )
             }
         }
@@ -161,7 +189,8 @@ fun HabitItem(
     streak: Int,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onClick: () -> Unit
 ) {
     val backgroundColor = if (isCompleted) {
         MaterialTheme.colorScheme.primaryContainer
@@ -178,7 +207,8 @@ fun HabitItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .clickable { onClick() },
         colors = CardDefaults.cardColors(
             containerColor = backgroundColor,
             contentColor = contentColor
