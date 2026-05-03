@@ -163,25 +163,64 @@ fun HabitItem(
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val backgroundColor = if (isCompleted) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+
+    val contentColor = if (isCompleted) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = backgroundColor,
+            contentColor = contentColor
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 2.dp)
     ) {
-        Checkbox(checked = isCompleted, onCheckedChange = onToggle, enabled = enabled)
+        Row(
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = isCompleted,
+                onCheckedChange = onToggle,
+                enabled = enabled
+            )
 
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            Text(text = habit.title, style = MaterialTheme.typography.bodyLarge)
-            if (streak > 0) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
                 Text(
-                    text = "🔥 Racha: $streak ${if (streak == 1) "día" else "días"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+                    text = habit.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (isCompleted)
+                        androidx.compose.ui.text.style.TextDecoration.LineThrough
+                    else null
                 )
-            }
-        }
 
-        IconButton(onClick = onDelete) {
-            Text("🗑️")
+                if (streak > 0) {
+                    Text(
+                        text = "🔥 Racha: $streak ${if (streak == 1) "día" else "días"}",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+
+            IconButton(onClick = onDelete) {
+                Text("🗑️")
+            }
         }
     }
 }
