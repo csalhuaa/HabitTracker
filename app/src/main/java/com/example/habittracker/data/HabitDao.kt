@@ -27,4 +27,7 @@ interface HabitDao {
 
     @Query("SELECT date FROM habit_records WHERE habitId = :habitId ORDER BY date DESC")
     fun getCompletionDatesForHabit(habitId: Int): Flow<List<String>>
+
+    @Query("SELECT * FROM habits WHERE id = :id")
+    fun getHabitById(id: Int): Flow<Habit>
 }

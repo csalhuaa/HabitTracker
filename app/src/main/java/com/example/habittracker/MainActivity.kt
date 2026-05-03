@@ -48,8 +48,7 @@ class MainActivity : ComponentActivity() {
                         route = Screen.Detail.route,
                         arguments = listOf(navArgument("habitId") { type = NavType.IntType })
                     ) { backStackEntry ->
-                        val habitId = backStackEntry.arguments?.getInt("habitId")
-                        DetailScreen(habitId = habitId)
+                        DetailScreen(onBack = { navController.popBackStack() })
                     }
                 }
             }
