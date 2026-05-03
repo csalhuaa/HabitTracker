@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import com.example.habittracker.model.Habit
 import com.example.habittracker.model.HabitRecord
 
-@Database(entities = [Habit::class, HabitRecord::class], version = 2, exportSchema = false)
+@Database(entities = [Habit::class, HabitRecord::class], version = 3, exportSchema = false)
 abstract class HabitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
 

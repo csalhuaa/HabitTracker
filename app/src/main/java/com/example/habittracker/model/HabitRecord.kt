@@ -20,5 +20,5 @@ import androidx.room.PrimaryKey
 data class HabitRecord(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val habitId: Int,
-    val date: String // Formato "yyyy-MM-dd"
+    val date: String
 )
