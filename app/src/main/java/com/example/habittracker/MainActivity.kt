@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.habittracker.model.Habit
 import com.example.habittracker.ui.HabitViewModel
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,67 +79,63 @@ fun HabitItem(
     }
 }
 
+// ... (mismos imports agregando Icon e Icons)
 @Composable
 fun HabitTrackerApp(viewModel: HabitViewModel = viewModel()) {
+    val habits by viewModel.allHabits.collectAsState()
+    val completedIds by viewModel.completedIds.collectAsState()
+    val selectedDate by viewModel.selectedDate.collectAsState()
     var input by remember { mutableStateOf("") }
-    // observamos los datos desde la base de datos de manera reactiva
-    val habits by viewModel.habits.collectAsState()
 
-    val completedCount = habits.count { it.isCompletedToday }
-    val progress = if (habits.isNotEmpty()) {
-        completedCount.toFloat() / habits.size
-    } else 0f
+    val progress = if (habits.isNotEmpty()) completedIds.size.toFloat() / habits.size else 0f
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         TituloApp()
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("Progreso: ${(progress * 100).toInt()}%")
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Nuevo hábito") }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { viewModel.changeDate(-1) }) { Text("<") }
+            Text(
+                text = if (selectedDate == LocalDate.now()) "Hoy (${selectedDate})" else selectedDate.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(onClick = {
-                if (input.isNotBlank()) {
-                    viewModel.addHabit(input) // Usamos el ViewModel en lugar de la lista local
-                    input = ""
-                }
-            }) {
+            IconButton(onClick = { viewModel.changeDate(1) }) { Text(">") }
+        }
+
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        Text("Progreso del día: ${(progress * 100).toInt()}%")
+
+        // Input de nuevos hábitos
+        Row(modifier = Modifier.padding(vertical = 16.dp)) {
+            TextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("Nuevo hábito") })
+            Button(onClick = { if (input.isNotBlank()) { viewModel.addHabit(input); input = "" } }, modifier = Modifier.padding(start = 8.dp)) {
                 Text("Agregar")
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         LazyColumn {
             items(habits, key = { it.id }) { habit ->
+                val isDone = completedIds.contains(habit.id)
                 HabitItem(
                     habit = habit,
-                    onToggle = { checked ->
-                        viewModel.toggleHabit(habit, checked)
-                    },
-                    onDelete = {
-                        viewModel.deleteHabit(habit)
-                    }
+                    isCompleted = isDone,
+                    onToggle = { viewModel.toggleHabitCompletion(habit.id, it) },
+                    onDelete = { viewModel.deleteHabit(habit) }
                 )
             }
         }
+    }
+}
+
+@Composable
+fun HabitItem(habit: Habit, isCompleted: Boolean, onToggle: (Boolean) -> Unit, onDelete: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = isCompleted, onCheckedChange = onToggle)
+        Text(text = habit.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onDelete) { Text("Eliminar") }
     }
 }
